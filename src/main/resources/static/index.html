@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title></title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f0f4f8;
+      color: #333;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    header h1 {
+      font-size: 1.8rem;
+      color: #1a73e8;
+    }
+
+    header p {
+      color: #666;
+      margin-top: 6px;
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 28px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 10px;
+      border: 2px solid #e0e0e0;
+      background: white;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #666;
+      transition: all 0.15s;
+    }
+
+    .tab:hover { border-color: #1a73e8; color: #1a73e8; }
+
+    .tab.active {
+      background: #1a73e8;
+      border-color: #1a73e8;
+      color: white;
+    }
+
+    .tab.email.active  { background: #1a73e8; border-color: #1a73e8; }
+    .tab.sms.active    { background: #34a853; border-color: #34a853; }
+    .tab.whatsapp.active { background: #25d366; border-color: #25d366; }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #444;
+      margin-bottom: 6px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      margin-bottom: 16px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus { border-color: #1a73e8; }
+
+    button#enviar {
+      width: 100%;
+      padding: 12px;
+      background: #1a73e8;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    button#enviar:hover  { background: #1558b0; }
+    button#enviar:active { background: #0d47a1; }
+
+    #resultado {
+      margin-top: 20px;
+      padding: 16px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    #resultado.ok {
+      background: #e8f5e9;
+      border: 1.5px solid #a5d6a7;
+      color: #2e7d32;
+      display: block;
+    }
+
+    #resultado.error {
+      background: #ffebee;
+      border: 1.5px solid #ef9a9a;
+      color: #c62828;
+      display: block;
+    }
+
+    #resultado pre {
+      margin-top: 8px;
+      font-family: monospace;
+      white-space: pre-wrap;
+      font-size: 0.85rem;
+    }
+
+    footer {
+      margin-top: 32px;
+      font-size: 0.8rem;
+      color: #999;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Sistema de Notificaciones</h1>
+    <p>Patrón Factory Method — Spring Boot</p>
+  </header>
+
+  <div class="card">
+
+    
+    <div class="tabs">
+      <button class="tab email active" onclick="setCanal('email', this)">Email</button>
+      <button class="tab sms"          onclick="setCanal('sms', this)">SMS</button>
+      <button class="tab whatsapp"     onclick="setCanal('whatsapp', this)">WhatsApp</button>
+    </div>
+
+    <label for="destinatario">Destinatario</label>
+    <input id="destinatario" type="text" placeholder="ej. usuario@mail.com" />
+
+    <label for="mensaje">Mensaje</label>
+    <input id="mensaje" type="text" placeholder="ej. Tu código es 1234" />
+
+    <button id="enviar" onclick="enviar()">Enviar notificación</button>
+
+    <div id="resultado"></div>
+  </div>
+
+  <script>
+    let canalActual = 'email';
+
+    function setCanal(canal, btn) {
+      canalActual = canal;
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+
+      const placeholders = {
+        email:    '',
+        sms:      '',
+        whatsapp: ''
+      };
+      document.getElementById('destinatario').placeholder = placeholders[canal];
+      document.getElementById('resultado').className = '';
+      document.getElementById('resultado').innerHTML = '';
+    }
+
+    async function enviar() {
+      const destinatario = document.getElementById('destinatario').value.trim();
+      const mensaje      = document.getElementById('mensaje').value.trim();
+      const resultado    = document.getElementById('resultado');
+
+      if (!destinatario || !mensaje) {
+        resultado.className = 'error';
+        resultado.innerHTML = 'Completa todos los campos antes de enviar.';
+        return;
+      }
+
+      const url = `/notificaciones/${canalActual}?destinatario=${encodeURIComponent(destinatario)}&mensaje=${encodeURIComponent(mensaje)}`;
+
+      try {
+        const res  = await fetch(url);
+        const data = await res.json();
+
+        if (res.ok) {
+          resultado.className = 'ok';
+          resultado.innerHTML = 'Notificación enviada correctamente<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+        } else {
+          resultado.className = 'error';
+          resultado.innerHTML = 'Error del servidor<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+        }
+      } catch (e) {
+        resultado.className = 'error';
+        resultado.innerHTML = 'No se pudo conectar con el servidor. ¿Está corriendo Spring Boot?';
+      }
+    }
+  </script>
+
+</body>
+</html>
